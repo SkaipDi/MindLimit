@@ -97,7 +97,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            try { Reminders.rescheduleAll(c) } finally { pending.finish() }
+            try {
+                Reminders.rescheduleAll(c)
+                WidgetUpdater.updateAll(c)
+                WidgetUpdater.scheduleMidnight(c)
+            } finally { pending.finish() }
         }
     }
 }

@@ -55,6 +55,13 @@ fun MoodTab() {
     var showHelp by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val ed = editing
+    LaunchedEffect(Nav.openEntry) {
+        val id = Nav.openEntry
+        if (id != 0L) {
+            Nav.openEntry = 0L
+            dao.entry(id)?.let { showActs = false; editing = it }
+        }
+    }
 
     if (showActs) {
         ActivitiesManager { showActs = false }
@@ -62,12 +69,13 @@ fun MoodTab() {
         EntryEditor(
             ed, active,
             onBack = { editing = null },
-            onDelete = { scope.launch { dao.deleteEntry(ed); editing = null } },
+            onDelete = { scope.launch { dao.deleteEntry(ed); editing = null; WidgetUpdater.updateAll(ctx) } },
             onSave = { e ->
                 scope.launch {
                     dao.upsertEntry(e)
                     editing = null
-                    if (e.mood == 1 || e.selfHarm) showHelp = true
+                    WidgetUpdater.updateAll(ctx)
+                    if ((e.triggerText.isNotBlank() && (e.impulsivity ?: 0) > 6) || e.selfHarm) showHelp = true
                 }
             }
         )
@@ -98,7 +106,7 @@ private fun Journal(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tab_mood), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = onActs) { Icon(Icons.Filled.Edit, stringResource(R.string.activities)) }
+                TextButton(onClick = onActs) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.activities)) }
                 IconButton(onClick = onHelp) { Icon(Icons.Filled.Favorite, stringResource(R.string.help_title), tint = MaterialTheme.colorScheme.error) }
             }
         }
@@ -120,7 +128,7 @@ private fun Journal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(44.dp).clip(CircleShape).background(p.moodColor(e.mood)), contentAlignment = Alignment.Center) {
-                        Text(MOOD_EMOJI[e.mood - 1], fontSize = 22.sp)
+                        MoodIcon(e.mood, 30.dp)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -309,37 +317,19 @@ fun ActivitiesManager(onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityDialog(a: ActivityItem, onDismiss: () -> Unit, onSave: (ActivityItem) -> Unit) {
     val ctx = LocalContext.current
     val original = actName(ctx, a)
     var name by remember { mutableStateOf(original) }
     var icon by remember { mutableStateOf(a.icon) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) IconStore.import(ctx, uri)?.let { icon = it }
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.activity)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { ActIcon(icon, 48.dp) }
-                    Spacer(Modifier.width(12.dp))
-                    OutlinedButton(onClick = {
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }) { Text(stringResource(R.string.choose_image)) }
-                }
-                if (!icon.startsWith("img:")) {
-                    OutlinedTextField(icon, { icon = it.take(16) }, label = { Text(stringResource(R.string.emoji)) }, singleLine = true)
-                }
-                FlowRow {
-                    EMOJI_PRESETS.forEach { e ->
-                        Text(e, fontSize = 26.sp, modifier = Modifier.clickable { icon = e }.padding(6.dp))
-                    }
-                }
+                IconEditor(icon) { icon = it }
             }
         },
         confirmButton = {

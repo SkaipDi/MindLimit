@@ -1,6 +1,7 @@
 package app.mindlimit
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +28,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
+object Nav { var openEntry by mutableLongStateOf(0L) }
+
 class MainActivity : FragmentActivity() {
     private var locked by mutableStateOf(false)
     private var stoppedAt = 0L
@@ -34,6 +37,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashReport.pending(this)?.let { CrashReport.show(this, it); return }
+        if (savedInstanceState == null) handleIntent(intent)
         enableEdgeToEdge()
         locked = Prefs.get(this).lockEnabled
         setContent {
@@ -41,6 +45,17 @@ class MainActivity : FragmentActivity() {
                 if (locked) LockScreen { promptAuth() } else Root()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(i: Intent?) {
+        val id = i?.getLongExtra("entry_id", 0L) ?: 0L
+        if (id != 0L) { Nav.openEntry = id; i?.removeExtra("entry_id") }
     }
 
     override fun onStart() {
@@ -80,6 +95,7 @@ fun LockScreen(onUnlock: () -> Unit) {
 fun Root() {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(Nav.openEntry) { if (Nav.openEntry != 0L) tab = 0 }
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

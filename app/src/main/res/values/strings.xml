@@ -136,4 +136,16 @@
     <string name="fmt_m">%1$d min</string>
     <string name="pdf_title">MindLimit - mood report</string>
     <string name="pdf_summary">Entries: %1$d, average mood: %2$s / 5</string>
+    <string name="icons_title">Icons</string>
+    <string name="mood_icons">Mood icons (tap to change)</string>
+    <string name="reset_icons">Reset to default</string>
+    <string name="edit_activities">Edit activities</string>
+    <string name="widget_title">Widget</string>
+    <string name="widget_hide">Hide mood on the widget</string>
+    <string name="widget_hint">Long-press the home screen, choose Widgets, then MindLimit.</string>
+    <string name="widget_description">Shows your current mood. Tap to log a new one.</string>
+    <string name="widget_label">Current mood</string>
+    <string name="widget_empty">How are you?</string>
+    <string name="widget_saved">Saved</string>
+    <string name="widget_details">Add details</string>
 </resources>

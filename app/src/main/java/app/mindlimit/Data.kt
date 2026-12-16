@@ -61,6 +61,8 @@ interface AppDao {
     @Query("SELECT * FROM entries ORDER BY ts") suspend fun entriesNow(): List<MoodEntry>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertEntry(e: MoodEntry): Long
     @Delete suspend fun deleteEntry(e: MoodEntry)
+    @Query("SELECT * FROM entries WHERE id = :id") suspend fun entry(id: Long): MoodEntry?
+    @Query("SELECT * FROM entries WHERE ts >= :since ORDER BY ts DESC LIMIT 1") suspend fun latestSince(since: Long): MoodEntry?
     @Query("DELETE FROM entries") suspend fun clearEntries()
 
     @Query("SELECT * FROM activities ORDER BY position, id") fun activitiesFlow(): Flow<List<ActivityItem>>
@@ -130,6 +132,12 @@ class Prefs private constructor(c: Context) {
     var mc3 by IntPref(sp, "mc3", 0xFFFFD54F.toInt())
     var mc4 by IntPref(sp, "mc4", 0xFFAED581.toInt())
     var mc5 by IntPref(sp, "mc5", 0xFF66BB6A.toInt())
+    var mi1 by StrPref(sp, "mi1", "")
+    var mi2 by StrPref(sp, "mi2", "")
+    var mi3 by StrPref(sp, "mi3", "")
+    var mi4 by StrPref(sp, "mi4", "")
+    var mi5 by StrPref(sp, "mi5", "")
+    var widgetHide by BoolPref(sp, "wHide", false)
 
     var groupLimitMin by IntPref(sp, "groupLimit", 90)
     var pauseSec by IntPref(sp, "pauseSec", 30)
@@ -154,6 +162,11 @@ class Prefs private constructor(c: Context) {
     var c2p by StrPref(sp, "c2p", "")
 
     fun moodColor(m: Int): Color = Color(when (m) { 1 -> mc1; 2 -> mc2; 3 -> mc3; 4 -> mc4; else -> mc5 })
+    fun moodIcon(m: Int): String {
+        val v = when (m) { 1 -> mi1; 2 -> mi2; 3 -> mi3; 4 -> mi4; else -> mi5 }
+        return v.ifEmpty { MOOD_EMOJI[m - 1] }
+    }
+    fun setMoodIcon(m: Int, v: String) { when (m) { 1 -> mi1 = v; 2 -> mi2 = v; 3 -> mi3 = v; 4 -> mi4 = v; else -> mi5 = v } }
     fun setMoodColor(m: Int, v: Int) { when (m) { 1 -> mc1 = v; 2 -> mc2 = v; 3 -> mc3 = v; 4 -> mc4 = v; else -> mc5 = v } }
 
     private fun day() = LocalDate.now().toString()

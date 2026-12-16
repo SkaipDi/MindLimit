@@ -4,6 +4,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -132,7 +138,7 @@ fun MoodPicker(selected: Int, onPick: (Int) -> Unit, size: Dp = 52.dp) {
                         .background(p.moodColor(m).copy(alpha = if (selected == 0 || selected == m) 1f else 0.35f))
                         .then(if (selected == m) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center
-                ) { Text(MOOD_EMOJI[m - 1], fontSize = 26.sp) }
+                ) { MoodIcon(m, 34.dp) }
                 Text(stringResource(MOOD_LABEL[m - 1]), fontSize = 11.sp)
             }
         }
@@ -182,4 +188,58 @@ fun ColorDialog(initial: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+@Composable
+fun MoodIcon(m: Int, size: Dp = 26.dp) {
+    val p = Prefs.get(LocalContext.current)
+    ActIcon(p.moodIcon(m), size)
+}
+
+private val EMOJI_CATS = listOf(
+    "😀" to "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😋 😛 😜 🤪 🤨 🧐 🤓 😎 🥳 😏 😒 😞 😔 😟 😕 🙁 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 😶 😐 😑 😬 🙄 😯 😮 😲 🥱 😴 🤤 😪 😵 🥴 🤢 🤮 🤧 😷 🤒 🤕",
+    "👍" to "👍 👎 👏 🙌 🙏 💪 👋 ✌️ 🤞 👌 🤝 👥 👤 👶 🧓 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 ✨ 💤 💬 💭",
+    "🌿" to "🌱 🌿 ☘️ 🍀 🌳 🌴 🌵 🌸 🌼 🌻 🌹 🍁 🍂 ☀️ 🌙 ⭐ 🌈 ☁️ 🌧️ ⛈️ ❄️ 🔥 💧 🌊 🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🦁 🐯 🐸 🐵 🐔 🐧 🐦 🦋 🐝 🐢",
+    "🍔" to "🍏 🍎 🍌 🍇 🍓 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🥦 🥕 🌽 🥔 🍞 🧀 🥚 🍳 🥞 🥓 🥩 🍗 🍔 🍟 🍕 🌭 🥪 🌮 🥗 🍝 🍜 🍣 🍱 🍙 🍦 🍩 🍪 🎂 🍫 🍿 ☕ 🍵 🥤 🍺 🍷",
+    "⚽" to "⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🏸 🥊 🏋️ 🚴 🏊 🧘 🏃 🚶 🤸 🧗 🏄 ⛷️ 🏂 🎯 🎮 🎲 🎳 🎸 🎹 🎻 🎤 🎧 🎬 🎨 📚 ✏️ 🧶",
+    "💼" to "💼 🖥️ 💻 📱 ☎️ 📷 🎁 🛒 🛁 🚿 🧹 🧺 🔑 🏠 🚗 🚌 🚲 ✈️ 💊 💉 🩺 🧠 📝 📅 ⏰ 🚭 💰 🛌 🪥",
+).map { it.first to it.second.split(" ") }
+
+@Composable
+fun EmojiPicker(onPick: (String) -> Unit) {
+    var cat by remember { mutableIntStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            EMOJI_CATS.forEachIndexed { i, c ->
+                FilterChip(selected = cat == i, onClick = { cat = i }, label = { Text(c.first, fontSize = 18.sp) })
+            }
+        }
+        LazyVerticalGrid(GridCells.Adaptive(44.dp), Modifier.fillMaxWidth().height(220.dp)) {
+            items(EMOJI_CATS[cat].second) { e ->
+                Text(e, fontSize = 26.sp, textAlign = TextAlign.Center, modifier = Modifier.clickable { onPick(e) }.padding(6.dp))
+            }
+        }
+    }
+}
+
+/** Preview + gallery image button + free emoji field + categorized emoji picker. */
+@Composable
+fun IconEditor(icon: String, onIcon: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) IconStore.import(ctx, uri)?.let { onIcon(it) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { ActIcon(icon, 48.dp) }
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(onClick = {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }) { Text(stringResource(R.string.choose_image)) }
+        }
+        if (!icon.startsWith("img:")) {
+            OutlinedTextField(icon, { onIcon(it.take(16)) }, label = { Text(stringResource(R.string.emoji)) }, singleLine = true)
+        }
+        EmojiPicker(onIcon)
+    }
 }

@@ -25,7 +25,7 @@ fun Context.findActivity(): Activity? {
 private fun onColor(c: Color) = if (c.luminance() > 0.5f) Color.Black else Color.White
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
+fun AppTheme(surface: Boolean = true, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val p = Prefs.get(ctx)
     val dark = when (p.themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
@@ -53,6 +53,6 @@ fun AppTheme(content: @Composable () -> Unit) {
         }
     }
     MaterialTheme(colorScheme = scheme) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+        if (surface) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) else content()
     }
 }

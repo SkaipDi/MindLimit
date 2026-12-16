@@ -136,4 +136,16 @@
     <string name="fmt_m">%1$d мин</string>
     <string name="pdf_title">MindLimit - отчёт о настроении</string>
     <string name="pdf_summary">Записей: %1$d, среднее настроение: %2$s / 5</string>
+    <string name="icons_title">Иконки</string>
+    <string name="mood_icons">Иконки настроений (нажми, чтобы изменить)</string>
+    <string name="reset_icons">Сбросить на стандартные</string>
+    <string name="edit_activities">Редактировать активности</string>
+    <string name="widget_title">Виджет</string>
+    <string name="widget_hide">Скрывать настроение на виджете</string>
+    <string name="widget_hint">Удерживай палец на рабочем столе, выбери «Виджеты», затем MindLimit.</string>
+    <string name="widget_description">Показывает текущее настроение. Нажми, чтобы записать новое.</string>
+    <string name="widget_label">Текущее настроение</string>
+    <string name="widget_empty">Как ты?</string>
+    <string name="widget_saved">Сохранено</string>
+    <string name="widget_details">Добавить детали</string>
 </resources>

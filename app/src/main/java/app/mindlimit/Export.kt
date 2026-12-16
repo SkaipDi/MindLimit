@@ -160,5 +160,6 @@ object Export {
             val id = d.upsertReminder(r)
             Reminders.schedule(c, r.copy(id = id))
         }
+        WidgetUpdater.updateAll(c)
     }
 }

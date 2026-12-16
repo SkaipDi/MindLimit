@@ -45,14 +45,21 @@ private fun saveTo(ctx: Context, scope: CoroutineScope, uri: Uri, producer: susp
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsTab() {
+    var showActs by remember { mutableStateOf(false) }
+    if (showActs) ActivitiesManager { showActs = false } else SettingsContent { showActs = true }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsContent(onActs: () -> Unit) {
     val ctx = LocalContext.current
     val p = remember { Prefs.get(ctx) }
     val scope = rememberCoroutineScope()
     var colorTarget by remember { mutableIntStateOf(-1) } // 0 accent, 1..5 mood colors
     var confirmRestore by remember { mutableStateOf(false) }
+    var iconTarget by remember { mutableIntStateOf(0) }
 
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { u ->
         if (u != null) saveTo(ctx, scope, u) { Export.csvBytes(ctx) }
@@ -107,8 +114,28 @@ fun SettingsTab() {
                     Box(
                         Modifier.size(44.dp).clip(CircleShape).background(p.moodColor(m)).clickable { colorTarget = m },
                         contentAlignment = Alignment.Center
-                    ) { Text(MOOD_EMOJI[m - 1], fontSize = 22.sp) }
+                    ) { MoodIcon(m, 28.dp) }
                 }
+            }
+        }
+
+        Panel {
+            Text(stringResource(R.string.icons_title), fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.mood_icons), fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                for (m in 1..5) {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).background(p.moodColor(m)).clickable { iconTarget = m },
+                        contentAlignment = Alignment.Center
+                    ) { MoodIcon(m, 32.dp) }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    for (m in 1..5) p.setMoodIcon(m, "")
+                    scope.launch { WidgetUpdater.updateAll(ctx) }
+                }) { Text(stringResource(R.string.reset_icons)) }
+                OutlinedButton(onClick = onActs) { Text(stringResource(R.string.edit_activities)) }
             }
         }
 
@@ -147,6 +174,15 @@ fun SettingsTab() {
         }
 
         Panel {
+            Text(stringResource(R.string.widget_title), fontWeight = FontWeight.Bold)
+            SwitchRow(stringResource(R.string.widget_hide), p.widgetHide) { on ->
+                p.widgetHide = on
+                scope.launch { WidgetUpdater.updateAll(ctx) }
+            }
+            Text(stringResource(R.string.widget_hint), fontSize = 12.sp)
+        }
+
+        Panel {
             Text(stringResource(R.string.data_title), fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.data_hint), fontSize = 12.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,6 +195,13 @@ fun SettingsTab() {
         Spacer(Modifier.height(8.dp))
     }
 
+    if (iconTarget > 0) {
+        MoodIconDialog(iconTarget, onDismiss = { iconTarget = 0 }, onSave = { v ->
+            p.setMoodIcon(iconTarget, v)
+            iconTarget = 0
+            scope.launch { WidgetUpdater.updateAll(ctx) }
+        })
+    }
     if (colorTarget >= 0) {
         ColorDialog(
             initial = if (colorTarget == 0) p.accent else p.moodColor(colorTarget).toArgb(),
@@ -239,4 +282,17 @@ private fun RemindersSection(kind: Int, title: String) {
             dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
+}
+
+@Composable
+private fun MoodIconDialog(m: Int, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val p = remember { Prefs.get(androidx.compose.ui.platform.LocalContext.current) }
+    var icon by remember { mutableStateOf(p.moodIcon(m)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(MOOD_LABEL[m - 1])) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { IconEditor(icon) { icon = it } } },
+        confirmButton = { TextButton(enabled = icon.isNotBlank(), onClick = { onSave(icon) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }

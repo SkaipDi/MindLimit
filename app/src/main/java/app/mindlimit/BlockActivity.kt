@@ -111,6 +111,7 @@ fun BlockScreen(
                                         note = ctx.getString(R.string.ext_note, label, reason.trim())
                                     )
                                 )
+                                WidgetUpdater.updateAll(ctx)
                                 p.addBonus(scopeId, p.extMin)
                                 p.incExt()
                                 Toast.makeText(ctx, ctx.getString(R.string.block_extended, p.extMin), Toast.LENGTH_SHORT).show()
