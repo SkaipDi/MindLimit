@@ -33,6 +33,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashReport.pending(this)?.let { CrashReport.show(this, it); return }
         enableEdgeToEdge()
         locked = Prefs.get(this).lockEnabled
         setContent {

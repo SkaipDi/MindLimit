@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 class MindLimitApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashReport.install(this)
         Reminders.createChannels(this)
         CoroutineScope(Dispatchers.IO).launch {
             val p = Prefs.get(this@MindLimitApp)
