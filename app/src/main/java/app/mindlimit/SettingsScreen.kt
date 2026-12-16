@@ -286,7 +286,8 @@ private fun RemindersSection(kind: Int, title: String) {
 
 @Composable
 private fun MoodIconDialog(m: Int, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    val p = remember { Prefs.get(androidx.compose.ui.platform.LocalContext.current) }
+    val ctx = LocalContext.current
+    val p = remember { Prefs.get(ctx) }
     var icon by remember { mutableStateOf(p.moodIcon(m)) }
     AlertDialog(
         onDismissRequest = onDismiss,
